@@ -1,0 +1,2174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>БЛОК БЛАСТ 8×8</title>
+  <style>
+    :root {
+      --bg-1: #070b17;
+      --bg-2: #0f172d;
+      --bg-3: #1e1138;
+      --orb-1: rgba(56, 189, 248, 0.22);
+      --orb-2: rgba(168, 85, 247, 0.22);
+      --orb-3: rgba(255, 42, 133, 0.14);
+      --surface: rgba(17, 25, 48, 0.68);
+      --surface-elev: rgba(25, 36, 68, 0.86);
+      --border: rgba(255, 255, 255, 0.13);
+      --border-strong: rgba(255, 255, 255, 0.24);
+      --text: #f8faff;
+      --muted: #99a8cc;
+      --slot-bg: rgba(8, 13, 27, 0.54);
+      --slot-border: rgba(255, 255, 255, 0.08);
+      --accent: #38bdf8;
+      --accent-2: #a855f7;
+      --accent-glow: rgba(56, 189, 248, 0.35);
+      --shadow-card: 0 20px 50px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      --flash-color: rgba(255, 255, 255, 0);
+    }
+
+    body.light-theme {
+      --bg-1: #edf2fc;
+      --bg-2: #e0e9fa;
+      --bg-3: #ece6fc;
+      --orb-1: rgba(14, 165, 233, 0.2);
+      --orb-2: rgba(139, 92, 246, 0.18);
+      --orb-3: rgba(244, 63, 94, 0.12);
+      --surface: rgba(255, 255, 255, 0.74);
+      --surface-elev: rgba(255, 255, 255, 0.94);
+      --border: rgba(15, 23, 42, 0.1);
+      --border-strong: rgba(15, 23, 42, 0.2);
+      --text: #0b132b;
+      --muted: #52607a;
+      --slot-bg: rgba(15, 23, 42, 0.05);
+      --slot-border: rgba(15, 23, 42, 0.09);
+      --accent: #0284c7;
+      --accent-2: #7c3aed;
+      --accent-glow: rgba(2, 132, 199, 0.25);
+      --shadow-card: 0 18px 40px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+
+    body[data-bg="blue"] {
+      --bg-1: #06142e;
+      --bg-2: #0c244d;
+      --bg-3: #103269;
+      --orb-1: rgba(56, 189, 248, 0.28);
+      --orb-2: rgba(37, 99, 235, 0.26);
+      --orb-3: rgba(14, 165, 233, 0.18);
+      --surface: rgba(10, 25, 54, 0.74);
+      --surface-elev: rgba(15, 36, 76, 0.9);
+      --border: rgba(125, 211, 252, 0.16);
+      --border-strong: rgba(125, 211, 252, 0.28);
+      --accent: #38bdf8;
+      --accent-2: #2563eb;
+    }
+
+    body[data-bg="black"] {
+      --bg-1: #050507;
+      --bg-2: #0b0c10;
+      --bg-3: #12131a;
+      --orb-1: rgba(255, 255, 255, 0.06);
+      --orb-2: rgba(255, 255, 255, 0.04);
+      --orb-3: rgba(255, 255, 255, 0.03);
+      --surface: rgba(18, 19, 24, 0.8);
+      --surface-elev: rgba(26, 28, 35, 0.94);
+      --border: rgba(255, 255, 255, 0.11);
+      --border-strong: rgba(255, 255, 255, 0.22);
+      --accent: #f8fafc;
+      --accent-2: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: linear-gradient(155deg, var(--bg-1), var(--bg-2) 58%, var(--bg-3));
+      transition: background 0.4s ease, color 0.25s ease;
+      touch-action: none;
+    }
+
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(68px);
+      animation: orbDrift 14s ease-in-out infinite alternate;
+      transition: background 0.45s ease;
+    }
+
+    .orb-1 { width: 340px; height: 340px; top: -80px; left: -70px; background: var(--orb-1); }
+    .orb-2 { width: 360px; height: 360px; bottom: -90px; right: -80px; background: var(--orb-2); animation-delay: -5s; }
+    .orb-3 { width: 240px; height: 240px; top: 42%; left: 55%; background: var(--orb-3); animation-delay: -9s; }
+
+    @keyframes orbDrift {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(24px, -18px) scale(1.08); }
+      100% { transform: translate(-18px, 22px) scale(0.96); }
+    }
+
+    #flash-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+      background: var(--flash-color);
+      opacity: 0;
+      transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    #flash-overlay.active {
+      opacity: 0.65;
+      transition: none;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 10px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      z-index: 2;
+    }
+
+    .top-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 3px;
+      padding: 7px;
+      box-shadow: 0 8px 22px var(--accent-glow), inset 0 1px 1px rgba(255,255,255,0.5);
+    }
+
+    .brand-mark span { border-radius: 3px; background: rgba(255, 255, 255, 0.92); }
+    .brand-mark span:last-child { opacity: 0.55; }
+
+    .brand-text { display: flex; flex-direction: column; line-height: 1.05; }
+    .brand-title { font-weight: 950; letter-spacing: 0.6px; font-size: 1.02rem; }
+    .brand-sub { font-size: 0.64rem; font-weight: 700; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; margin-top: 2px; }
+
+    .icon-actions { display: flex; align-items: center; gap: 6px; }
+
+    .btn {
+      position: relative;
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, var(--surface-elev), var(--surface));
+      color: var(--text);
+      border-radius: 13px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      cursor: pointer;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      transition: transform 0.16s cubic-bezier(0.2, 1.4, 0.4, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+    .btn:active { transform: scale(0.92); }
+    .btn-icon { width: 36px; height: 36px; padding: 0; font-size: 0.96rem; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-color: rgba(255, 255, 255, 0.25);
+      color: #fff;
+      box-shadow: 0 10px 26px var(--accent-glow), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+    }
+
+    /* Крупный рекорд сверху + остаток очков */
+    .record-banner {
+      width: 100%;
+      background: linear-gradient(135deg, var(--surface-elev), var(--surface));
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      transition: transform 0.28s cubic-bezier(0.2, 1.6, 0.35, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+
+    .record-banner.record-beat {
+      transform: scale(1.03);
+      border-color: #facc15;
+      box-shadow: 0 0 28px rgba(250, 204, 21, 0.45), var(--shadow-card);
+    }
+
+    .record-left { display: flex; flex-direction: column; }
+    .record-kicker { font-size: 0.65rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+    .record-badge {
+      display: inline-block;
+      margin-top: 3px;
+      font-size: 0.76rem;
+      font-weight: 850;
+      color: #fde047;
+      letter-spacing: 0.02em;
+    }
+
+    .record-big-num {
+      font-size: 1.8rem;
+      font-weight: 1000;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      background: linear-gradient(135deg, #fde047, #f59e0b, #fb7185);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 3px 10px rgba(245, 158, 11, 0.3));
+      transition: transform 0.28s cubic-bezier(0.2, 1.65, 0.35, 1);
+    }
+
+    .record-big-num.pulse { transform: scale(1.24); }
+
+    /* Большие очки посередине */
+    .score-center-card {
+      position: relative;
+      width: 100%;
+      background: linear-gradient(165deg, var(--surface-elev), var(--surface));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 8px 14px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 66px;
+      overflow: hidden;
+    }
+
+    .hud-label { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.11em; color: var(--muted); font-weight: 800; }
+    .score-big-val {
+      font-size: 1.85rem;
+      font-weight: 1000;
+      line-height: 1.1;
+      margin-top: 1px;
+      font-variant-numeric: tabular-nums;
+      transition: transform 0.24s cubic-bezier(0.2, 1.6, 0.35, 1), color 0.2s ease;
+    }
+    .score-big-val.bump { transform: scale(1.24); color: var(--accent); }
+    .hud-sub { font-size: 0.66rem; font-weight: 700; color: var(--muted); margin-top: 2px; }
+
+    .combo-pill {
+      position: absolute;
+      top: 7px;
+      right: 10px;
+      font-size: 0.66rem;
+      font-weight: 950;
+      letter-spacing: 0.04em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: linear-gradient(120deg, #ff2a85, #ff9e00);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(255, 42, 133, 0.4);
+      opacity: 0;
+      transform: translateY(-4px) scale(0.8);
+      transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.2, 1.5, 0.4, 1);
+    }
+
+    .combo-pill.show { opacity: 1; transform: translateY(0) scale(1); }
+
+    .board-wrapper {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      max-height: 410px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .board-shell {
+      position: relative;
+      width: min(90vw, 376px, 49vh);
+      height: min(90vw, 376px, 49vh);
+      padding: 9px;
+      border-radius: 25px;
+      background: linear-gradient(160deg, var(--surface-elev), var(--surface));
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      transition: transform 0.18s cubic-bezier(0.22, 1.6, 0.36, 1), box-shadow 0.3s ease;
+    }
+
+    .board-shell.taptic-pop {
+      transform: scale(0.972);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 0 0 1.5px rgba(255, 255, 255, 0.28);
+    }
+
+    .board-shell.shake { animation: boardShake 0.34s cubic-bezier(.36,.07,.19,.97) both; }
+
+    @keyframes boardShake {
+      10%, 90% { transform: translate3d(-2px, 1px, 0) rotate(-0.3deg); }
+      20%, 80% { transform: translate3d(3px, -2px, 0) rotate(0.4deg); }
+      30%, 50%, 70% { transform: translate3d(-5px, 2px, 0) rotate(-0.5deg); }
+      40%, 60% { transform: translate3d(5px, -2px, 0) rotate(0.5deg); }
+    }
+
+    #board {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      gap: 4px;
+    }
+
+    .cell {
+      position: relative;
+      border-radius: 9px;
+      background: var(--slot-bg);
+      border: 1px solid var(--slot-border);
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.16);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.18s ease, border-color 0.18s ease;
+      overflow: hidden;
+    }
+
+    .cell.preview-valid {
+      background: rgba(56, 189, 248, 0.24);
+      border-color: rgba(125, 211, 252, 0.95);
+      box-shadow: inset 0 0 14px rgba(56, 189, 248, 0.45), 0 0 10px rgba(56, 189, 248, 0.25);
+      transform: scale(1.03);
+    }
+
+    .cell.line-preview {
+      border-color: #fde047;
+      box-shadow: inset 0 0 14px rgba(250, 204, 21, 0.62), 0 0 14px rgba(250, 204, 21, 0.55);
+      animation: lineAnticipate 0.45s ease-in-out infinite alternate;
+      z-index: 2;
+    }
+
+    .cell.line-preview.filled::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.28);
+      pointer-events: none;
+    }
+
+    @keyframes lineAnticipate {
+      from { transform: scale(1); filter: brightness(1.05); }
+      to { transform: scale(1.04); filter: brightness(1.4); }
+    }
+
+    .block-piece {
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      position: relative;
+      transition: background 0.32s ease, box-shadow 0.32s ease, border-color 0.32s ease;
+    }
+
+    body[data-material="gloss"] .block-piece {
+      background: var(--c);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow:
+        0 4px 10px rgba(0, 0, 0, 0.28),
+        inset 0 2px 3px rgba(255, 255, 255, 0.52),
+        inset 0 -3px 5px rgba(0, 0, 0, 0.28);
+    }
+
+    body[data-material="gloss"] .block-piece::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 46%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.02));
+      border-radius: inherit;
+      pointer-events: none;
+    }
+
+    body[data-material="matte"] .block-piece {
+      background: var(--c);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.24),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.32);
+    }
+
+    body[data-material="glass"] .block-piece {
+      background: color-mix(in srgb, var(--c) 56%, rgba(255, 255, 255, 0.14));
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      box-shadow:
+        inset 0 2px 5px rgba(255, 255, 255, 0.65),
+        inset 0 -2px 4px rgba(0, 0, 0, 0.25),
+        0 4px 14px rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(6px);
+    }
+
+    body[data-material="gold"] .block-piece {
+      background: linear-gradient(140deg, #fef08a 0%, #eab308 45%, #a16207 100%);
+      border: 1px solid rgba(254, 240, 138, 0.72);
+      box-shadow:
+        0 4px 14px rgba(234, 179, 8, 0.34),
+        inset 0 2px 3px rgba(255, 255, 255, 0.75),
+        inset 0 -2px 4px rgba(113, 63, 18, 0.48);
+    }
+
+    body[data-material="bw"] .block-piece {
+      background: linear-gradient(155deg, #f4f4f5 0%, #a1a1aa 52%, #27272a 100%);
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      box-shadow:
+        0 4px 10px rgba(0, 0, 0, 0.42),
+        inset 0 2px 2px rgba(255, 255, 255, 0.75),
+        inset 0 -2px 3px rgba(0, 0, 0, 0.45);
+    }
+
+    .cell.filled {
+      border: none;
+      animation: blockSpringIn 0.26s cubic-bezier(0.22, 1.55, 0.36, 1) forwards;
+    }
+
+    @keyframes blockSpringIn {
+      0% { transform: scale(0.42); opacity: 0.3; }
+      62% { transform: scale(1.1); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .cell.clearing {
+      animation: blockImplodeBlast 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      z-index: 3;
+    }
+
+    @keyframes blockImplodeBlast {
+      0% { transform: scale(1); filter: brightness(1.35); opacity: 1; }
+      35% { transform: scale(1.24); filter: brightness(2.5) saturate(1.4); opacity: 1; }
+      100% { transform: scale(0.05) rotate(18deg); filter: brightness(3); opacity: 0; }
+    }
+
+    #fx-layer {
+      position: absolute;
+      inset: 9px;
+      pointer-events: none;
+      overflow: visible;
+      z-index: 25;
+    }
+
+    .shockwave {
+      position: absolute;
+      border-radius: 999px;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      transform: translate(-50%, -50%) scale(0.2);
+      pointer-events: none;
+      animation: waveExpand 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes waveExpand {
+      0% { opacity: 0.9; transform: translate(-50%, -50%) scale(0.2); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(2.4); }
+    }
+
+    .particle {
+      position: absolute;
+      border-radius: 4px;
+      pointer-events: none;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.6);
+      transform: translate(-50%, -50%);
+      animation: shardFly var(--dur, 0.68s) cubic-bezier(0.15, 0.85, 0.3, 1) forwards;
+    }
+
+    @keyframes shardFly {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(1.05) rotate(0deg); }
+      70% { opacity: 0.95; }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.1) rotate(var(--rot)); }
+    }
+
+    .floating-score {
+      position: absolute;
+      font-weight: 1000;
+      font-size: 1.25rem;
+      letter-spacing: 0.4px;
+      color: #fff;
+      background: linear-gradient(135deg, #ffffff, #fde047);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.7));
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      animation: popScoreUp 0.96s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      white-space: nowrap;
+      z-index: 30;
+    }
+
+    @keyframes popScoreUp {
+      0% { opacity: 0; transform: translate(-50%, -15%) scale(0.65); }
+      22% { opacity: 1; transform: translate(-50%, -62%) scale(1.18); }
+      100% { opacity: 0; transform: translate(-50%, -152%) scale(0.92); }
+    }
+
+    #hype-banner {
+      position: fixed;
+      top: 24%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.35) rotate(-5deg);
+      padding: 11px 24px;
+      border-radius: 999px;
+      font-size: clamp(1.15rem, 5vw, 1.9rem);
+      font-weight: 1000;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: #fff;
+      background: linear-gradient(125deg, #ff1e7a, #ff8800, #ffd400, #00e5ff);
+      background-size: 220% 220%;
+      box-shadow:
+        0 16px 40px rgba(255, 30, 122, 0.45),
+        0 0 0 3px rgba(255, 255, 255, 0.42),
+        inset 0 2px 4px rgba(255, 255, 255, 0.65);
+      pointer-events: none;
+      opacity: 0;
+      z-index: 45;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    #hype-banner.show { animation: hypeBurst 1.24s cubic-bezier(0.18, 1.38, 0.35, 1) forwards; }
+
+    @keyframes hypeBurst {
+      0% { opacity: 0; transform: translate(-50%, -30%) scale(0.3) rotate(-7deg); background-position: 0% 50%; }
+      18% { opacity: 1; transform: translate(-50%, -52%) scale(1.18) rotate(2deg); background-position: 50% 50%; }
+      38% { transform: translate(-50%, -50%) scale(1) rotate(-1deg); background-position: 100% 50%; }
+      78% { opacity: 1; transform: translate(-50%, -58%) scale(1.04) rotate(0deg); }
+      100% { opacity: 0; transform: translate(-50%, -86%) scale(0.86) rotate(2deg); }
+    }
+
+    .dock {
+      width: 100%;
+      min-height: 112px;
+      background: linear-gradient(165deg, var(--surface-elev), var(--surface));
+      border: 1px solid var(--border);
+      border-radius: 23px;
+      padding: 9px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: var(--shadow-card);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      align-items: center;
+    }
+
+    .piece-slot {
+      height: 92px;
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.02);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: grab;
+      transition: transform 0.2s cubic-bezier(0.2, 1.4, 0.4, 1), opacity 0.2s ease, background 0.2s ease;
+    }
+
+    .piece-slot:hover:not(.disabled) { background: rgba(255, 255, 255, 0.05); transform: translateY(-2px); }
+    .piece-slot:active { cursor: grabbing; }
+    .piece-slot.dragging { opacity: 0.12; transform: scale(0.88); }
+    .piece-slot.disabled { opacity: 0.28; pointer-events: none; }
+
+    .mini-grid { display: grid; gap: 2.5px; }
+    .mini-cell { border-radius: 4.5px; position: relative; }
+
+    #drag-ghost {
+      position: fixed;
+      pointer-events: none;
+      z-index: 60;
+      display: none;
+      transform: translate(-50%, -50%) scale(1.06);
+      filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.48));
+    }
+
+    .ghost-grid { display: grid; gap: 3.5px; }
+    .ghost-cell { border-radius: 8px; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 15, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 70;
+    }
+
+    .modal-backdrop.open { display: flex; animation: fadeModal 0.18s ease-out; }
+
+    @keyframes fadeModal {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 430px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: linear-gradient(170deg, var(--surface-elev), var(--bg-2));
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: 0 28px 68px rgba(0, 0, 0, 0.58);
+      animation: popModal 0.24s cubic-bezier(0.2, 1.35, 0.4, 1);
+    }
+
+    body.light-theme .modal { background: linear-gradient(170deg, #ffffff, #edf2fc); }
+
+    @keyframes popModal {
+      from { transform: scale(0.92) translateY(10px); opacity: 0; }
+      to { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .modal-title { font-size: 1.15rem; font-weight: 950; margin: 0; }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+      font-weight: 650;
+    }
+
+    .setting-row:last-child { border-bottom: none; }
+
+    .seg-group {
+      display: inline-flex;
+      gap: 3px;
+      background: var(--slot-bg);
+      padding: 3px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 800;
+      font-size: 0.74rem;
+      padding: 6px 8px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .seg-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      box-shadow: 0 4px 12px var(--accent-glow);
+    }
+
+    .palette-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+
+    .palette-chip {
+      flex: 1 1 45%;
+      padding: 9px 11px;
+      border-radius: 13px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 750;
+      font-size: 0.82rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: transform 0.14s ease, border-color 0.16s ease;
+    }
+
+    .palette-chip:active { transform: scale(0.96); }
+    .palette-chip.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+    .dots { display: inline-flex; gap: 3px; }
+    .dots span { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 1px 1px rgba(255,255,255,0.6); }
+
+    .switch { position: relative; width: 46px; height: 25px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.22s;
+      border: 1px solid var(--border);
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 19px; height: 19px; left: 2px; top: 2px;
+      background: #fff;
+      border-radius: 50%;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      transition: transform 0.22s cubic-bezier(0.2, 1.4, 0.4, 1);
+    }
+
+    .switch input:checked + .slider {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-color: transparent;
+    }
+
+    .switch input:checked + .slider::before { transform: translateX(21px); }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 12px; }
+    .stat-num { font-size: 1.28rem; font-weight: 950; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .stat-caption { font-size: 0.75rem; color: var(--muted); margin-top: 2px; font-weight: 700; }
+
+    .gameover-score { text-align: center; margin: 8px 0 16px; }
+    .gameover-score .big {
+      font-size: 2.5rem;
+      font-weight: 1000;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .modal-actions { display: flex; gap: 9px; margin-top: 12px; }
+    .modal-actions .btn { flex: 1; padding: 11px; }
+
+    .tutorial-slides {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin: 10px 0 14px;
+      font-size: 0.88rem;
+      line-height: 1.48;
+    }
+
+    .tutorial-step { display: none; }
+    .tutorial-step.active { display: block; }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div id="flash-overlay"></div>
+  <div id="hype-banner">КРУТО!</div>
+
+  <div id="app">
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-mark">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">БЛОК БЛАСТ</span>
+          <span class="brand-sub" id="mode-sub">8×8 • СРЕДНИЙ • ГЛЯНЕЦ</span>
+        </div>
+      </div>
+
+      <div class="icon-actions">
+        <button class="btn btn-icon" id="btn-tutorial" title="Туториал">?</button>
+        <button class="btn btn-icon" id="btn-theme" title="Светлая / Тёмная тема">🌙</button>
+        <button class="btn btn-icon" id="btn-stats" title="Статистика">📊</button>
+        <button class="btn btn-icon" id="btn-settings" title="Настройки">⚙️</button>
+        <button class="btn btn-icon" id="btn-restart" title="Новая игра">↻</button>
+      </div>
+    </header>
+
+    <!-- Самый большой рекорд сверху + сколько очков осталось -->
+    <div class="record-banner" id="record-banner">
+      <div class="record-left">
+        <span class="record-kicker">Рекорд очков</span>
+        <span class="record-badge" id="record-status">До рекорда: 0 очков</span>
+      </div>
+      <div class="record-big-num" id="record-big-val">0</div>
+    </div>
+
+    <!-- Посередине только большие очки -->
+    <section class="score-center-card">
+      <div class="combo-pill" id="combo-pill">КОМБО ×2</div>
+      <div class="hud-label">Очки</div>
+      <div class="score-big-val" id="score-val">0</div>
+      <div class="hud-sub" id="lines-session">Линий: 0</div>
+    </section>
+
+    <main class="board-wrapper">
+      <div class="board-shell" id="board-shell">
+        <div id="board"></div>
+        <div id="fx-layer"></div>
+      </div>
+    </main>
+
+    <section class="dock" id="dock"></section>
+  </div>
+
+  <div id="drag-ghost"></div>
+
+  <div class="modal-backdrop" id="modal-intro">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title">Нужен туториал?</h2>
+      </div>
+      <p style="margin:0 0 12px; font-size:0.9rem; color:var(--muted); line-height:1.45;">
+        Поле <b>8×8</b>, старт на сложности <b>Средний</b>. За комбо открываются все материалы блоков и сыпят жирные очки.
+      </p>
+      <div class="modal-actions">
+        <button class="btn" id="btn-open-tutorial">Да, листай</button>
+        <button class="btn btn-primary" id="btn-skip-tutorial">Нет, погнали</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modal-tutorial">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="tut-heading">Туториал (1/3)</h2>
+        <button class="btn btn-icon" data-close="modal-tutorial">✕</button>
+      </div>
+      <div class="tutorial-slides">
+        <div class="tutorial-step active" data-step="0">
+          <b>1. Подсветка полос:</b> тяни фигуру на поле 8×8. Строки и столбцы, которые замкнутся и сгорят прямо сейчас, подсвечиваются заранее.
+        </div>
+        <div class="tutorial-step" data-step="1">
+          <b>2. Награды за комбо и очки:</b> собирай линии подряд — за комбо растут очки и автоматически переключается материал блоков (Глянец, Мат, Стекло, Золото, Ч/Б).
+        </div>
+        <div class="tutorial-step" data-step="2">
+          <b>3. Сложность и рекорд:</b> по умолчанию стоит <b>Средний</b>. В настройках можно выкрутить сложность до <b>Максимального</b>, а сверху всегда виден рекорд и сколько очков до него осталось.
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="btn-tut-next">Дальше →</button>
+        <button class="btn btn-primary" data-close="modal-tutorial">В игру</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modal-settings">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title">Настройки</h2>
+        <button class="btn btn-icon" data-close="modal-settings">✕</button>
+      </div>
+
+      <div class="setting-row">
+        <span>Сложность</span>
+        <div class="seg-group" id="diff-group">
+          <button class="seg-btn" data-diff="easy">Лёгкий</button>
+          <button class="seg-btn active" data-diff="medium">Средний</button>
+          <button class="seg-btn" data-diff="hard">Высокий</button>
+          <button class="seg-btn" data-diff="max">Максимум</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <span>Фон</span>
+        <div class="seg-group" id="bg-group">
+          <button class="seg-btn active" data-bg="default">Графит</button>
+          <button class="seg-btn" data-bg="blue">Синий</button>
+          <button class="seg-btn" data-bg="black">Чёрный</button>
+          <button class="seg-btn" data-bg="light">Светлый</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <span>Материал блоков</span>
+        <div class="seg-group" id="mat-group">
+          <button class="seg-btn active" data-mat="gloss">Глянец</button>
+          <button class="seg-btn" data-mat="matte">Мат</button>
+          <button class="seg-btn" data-mat="glass">Стекло</button>
+          <button class="seg-btn" data-mat="gold">Золото</button>
+          <button class="seg-btn" data-mat="bw">Ч/Б</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <span>Награда всеми материалами за комбо</span>
+        <label class="switch">
+          <input type="checkbox" id="opt-mat-reward" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-row" style="flex-direction:column; align-items:stretch;">
+        <span>Цвета блоков</span>
+        <div class="palette-row" id="palette-list"></div>
+      </div>
+
+      <div class="setting-row">
+        <span>Смена цветов на комбо</span>
+        <label class="switch">
+          <input type="checkbox" id="opt-surge" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-row">
+        <span>Хайп-надписи и «ПОБИЛ РЕКОРД!»</span>
+        <label class="switch">
+          <input type="checkbox" id="opt-hype" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-row">
+        <span>Звуковые эффекты (Hi-Fi Synth)</span>
+        <label class="switch">
+          <input type="checkbox" id="opt-sound" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-row">
+        <span>Вибрация (Android / WebView)</span>
+        <label class="switch">
+          <input type="checkbox" id="opt-vibe" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modal-stats">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title">Статистика</h2>
+        <button class="btn btn-icon" data-close="modal-stats">✕</button>
+      </div>
+      <div class="stats-grid" id="stats-grid"></div>
+      <div id="last-run-info" style="font-size:0.84rem; color:var(--muted); line-height:1.45;"></div>
+      <div class="modal-actions">
+        <button class="btn" id="btn-reset-stats">Сбросить</button>
+        <button class="btn btn-primary" data-close="modal-stats">Готово</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modal-gameover">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="gameover-title">Раунд окончен</h2>
+      </div>
+      <div class="gameover-score">
+        <div class="hud-label">Итоговый счёт</div>
+        <div class="big" id="final-score">0</div>
+        <div id="final-sub" style="font-size:0.85rem; color:var(--muted); margin-top:4px;"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="btn-second-chance">⚡ Второй шанс</button>
+        <button class="btn btn-primary" id="btn-play-again">Играть снова</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const gridSize = 8;
+
+    const MATERIAL_KEYS = ['gloss', 'matte', 'glass', 'gold', 'bw'];
+    const MATERIAL_NAMES = {
+      gloss: 'Глянец',
+      matte: 'Мат',
+      glass: 'Стекло',
+      gold: 'Золото',
+      bw: 'Ч/Б'
+    };
+
+    const DIFFICULTY_CONFIG = {
+      easy:   { label: 'Лёгкий',   scoreMult: 0.85, maxPoolIndex: 14 },
+      medium: { label: 'Средний',  scoreMult: 1.0,  maxPoolIndex: 19 },
+      hard:   { label: 'Высокий',  scoreMult: 1.35, maxPoolIndex: 22 },
+      max:    { label: 'Максимум', scoreMult: 1.8,  maxPoolIndex: 23 }
+    };
+
+    const PALETTES = {
+      neon: {
+        name: 'Неон Кибер',
+        colors: ['#ff2a85', '#00e5ff', '#a855f7', '#ffd000', '#00f59b', '#ff6b35']
+      },
+      sunset: {
+        name: 'Закат Манго',
+        colors: ['#ff595e', '#ff924c', '#ffca3a', '#f15bb5', '#9b5de5', '#fb5607']
+      },
+      gold: {
+        name: 'Золото',
+        colors: ['#eab308', '#facc15', '#fbbf24', '#f59e0b', '#fde047', '#d97706']
+      },
+      bw: {
+        name: 'Чёрно-белые',
+        colors: ['#f4f4f5', '#d4d4d8', '#a1a1aa', '#71717a', '#e4e4e7', '#52525b']
+      }
+    };
+
+    const SURGE_PALETTE = ['#ff0055', '#00d2ff', '#ffae00', '#7b2cbf', '#00e676', '#ff3d00'];
+
+    const SHAPES = [
+      [[1]],
+      [[1, 1]], [[1], [1]],
+      [[1, 1, 1]], [[1], [1], [1]],
+      [[1, 1], [1, 0]], [[1, 1], [0, 1]],
+      [[1, 0], [1, 1]], [[0, 1], [1, 1]],
+      [[1, 1, 1], [0, 1, 0]], [[0, 1, 0], [1, 1, 1]],
+      [[1, 0], [1, 1], [1, 0]], [[0, 1], [1, 1], [0, 1]],
+      [[1, 1, 1]],
+      [[1, 1, 1, 1]], [[1], [1], [1], [1]],
+      [[1, 1], [1, 1]],
+      [[1, 0], [1, 0], [1, 1]], [[0, 1], [0, 1], [1, 1]],
+      [[1, 1, 1], [1, 0, 0]], [[1, 1, 1], [0, 0, 1]],
+      [[1, 1, 0], [0, 1, 1]], [[0, 1, 1], [1, 1, 0]],
+      [[1, 1, 1], [1, 1, 1], [1, 1, 1]]
+    ];
+
+    const HYPE_WORDS = ['КРУТО!', 'АВЕСОМ!', 'МЕГА КОМБО!', 'СУПЕР БЛАСТ!', 'НЕВЕРОЯТНО!', 'ЛЕГЕНДА!'];
+    const SCALE_FREQS = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+    const STORAGE_KEY = 'block_blast_8x8_v7';
+
+    const defaultData = {
+      settings: {
+        difficulty: 'medium',
+        bg: 'default',
+        material: 'gloss',
+        matReward: true,
+        palette: 'neon',
+        surge: true,
+        hype: true,
+        sound: true,
+        vibe: true,
+        introSeen: false
+      },
+      bestScore: 0,
+      stats: {
+        gamesPlayed: 0,
+        linesCleared: 0,
+        maxCombo: 0,
+        totalSeconds: 0,
+        bestSeconds: 0,
+        lastRun: null
+      }
+    };
+
+    function loadSaved() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultData);
+        const parsed = JSON.parse(raw);
+        return {
+          settings: { ...defaultData.settings, ...(parsed.settings || {}) },
+          bestScore: Number(parsed.bestScore) || 0,
+          stats: { ...defaultData.stats, ...(parsed.stats || {}) }
+        };
+      } catch {
+        return structuredClone(defaultData);
+      }
+    }
+
+    let persisted = loadSaved();
+    let board = [];
+    let dockPieces = [null, null, null];
+    let score = 0;
+    let runStartBestScore = 0;
+    let sessionLines = 0;
+    let combo = 0;
+    let maxSessionCombo = 0;
+    let recordBeatenThisRun = false;
+    let surgeTurnsLeft = 0;
+    let rewardMaterial = null;
+    let rewardTurnsLeft = 0;
+    let secondChanceUsed = false;
+    let gameOver = false;
+    let tutStep = 0;
+
+    let elapsedSec = 0;
+    let timerInterval = null;
+    let hypeTimeout = null;
+    let surgeTimeout = null;
+
+    let dragState = null;
+    let audioCtx = null;
+    let noiseBuffer = null;
+
+    const el = {
+      board: document.getElementById('board'),
+      boardShell: document.getElementById('board-shell'),
+      dock: document.getElementById('dock'),
+      fxLayer: document.getElementById('fx-layer'),
+      ghost: document.getElementById('drag-ghost'),
+      flash: document.getElementById('flash-overlay'),
+      hype: document.getElementById('hype-banner'),
+      recordBanner: document.getElementById('record-banner'),
+      recordBigVal: document.getElementById('record-big-val'),
+      recordStatus: document.getElementById('record-status'),
+      scoreVal: document.getElementById('score-val'),
+      comboPill: document.getElementById('combo-pill'),
+      modeSub: document.getElementById('mode-sub'),
+      linesSession: document.getElementById('lines-session')
+    };
+
+    function saveData() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted)); } catch {}
+    }
+
+    function getCurrentMaterial() {
+      if (persisted.settings.matReward && rewardMaterial && rewardTurnsLeft > 0) {
+        return rewardMaterial;
+      }
+      return persisted.settings.material;
+    }
+
+    function ensureAudio() {
+      if (!persisted.settings.sound) return null;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      if (audioCtx && !noiseBuffer) {
+        const length = audioCtx.sampleRate * 0.25;
+        const buf = audioCtx.createBuffer(1, length, audioCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < length; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.06));
+        }
+        noiseBuffer = buf;
+      }
+      return audioCtx;
+    }
+
+    function playPluck(freq, duration = 0.22, gainPeak = 0.14, overtoneRatio = 2) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const fund = ctx.createOscillator();
+      const overtone = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      fund.type = 'sine';
+      fund.frequency.setValueAtTime(freq, now);
+      fund.frequency.exponentialRampToValueAtTime(freq * 1.015, now + duration);
+
+      overtone.type = 'triangle';
+      overtone.frequency.setValueAtTime(freq * overtoneRatio, now);
+
+      const overGain = ctx.createGain();
+      overGain.gain.setValueAtTime(0.22, now);
+      overGain.gain.exponentialRampToValueAtTime(0.001, now + duration * 0.55);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(freq * 4.5, now);
+      filter.frequency.exponentialRampToValueAtTime(freq * 1.4, now + duration);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(gainPeak, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      overtone.connect(overGain);
+      overGain.connect(filter);
+      fund.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+
+      fund.start(now);
+      overtone.start(now);
+      fund.stop(now + duration + 0.03);
+      overtone.stop(now + duration + 0.03);
+    }
+
+    function playNoiseBurst(cutoff = 1800, duration = 0.12, gainPeak = 0.08) {
+      const ctx = ensureAudio();
+      if (!ctx || !noiseBuffer) return;
+      const now = ctx.currentTime;
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(cutoff, now);
+      filter.Q.setValueAtTime(1.8, now);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(gainPeak, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(now);
+      src.stop(now + duration + 0.02);
+    }
+
+    function sfxPickup() { playPluck(523.25, 0.11, 0.09, 2); }
+
+    function sfxPlace() {
+      playPluck(155, 0.14, 0.2, 2.6);
+      playPluck(680, 0.045, 0.06, 1.5);
+      playNoiseBurst(1200, 0.045, 0.055);
+    }
+
+    function sfxClear(lines, currentCombo) {
+      const stepOffset = Math.min(currentCombo * 2 + (lines - 1), 6);
+      const count = Math.min(lines + 2, 6);
+      for (let i = 0; i < count; i++) {
+        const idx = Math.min(SCALE_FREQS.length - 1, stepOffset + i);
+        setTimeout(() => playPluck(SCALE_FREQS[idx], 0.28, 0.13, 2), i * 52);
+      }
+      playNoiseBurst(2400 + currentCombo * 250, 0.16, 0.09);
+      if (currentCombo >= 2 || lines >= 2) {
+        const chordBase = SCALE_FREQS[Math.min(6, 2 + currentCombo)];
+        setTimeout(() => {
+          [1, 1.25, 1.5, 2].forEach((ratio, idx) => {
+            setTimeout(() => playPluck(chordBase * ratio, 0.42, 0.085, 2), idx * 35);
+          });
+        }, 120);
+      }
+    }
+
+    function sfxRecordBeat() {
+      [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
+        setTimeout(() => playPluck(f, 0.32, 0.12, 2), i * 65);
+      });
+    }
+
+    function sfxGameOver() {
+      [392.00, 349.23, 329.63, 261.63].forEach((f, i) => {
+        setTimeout(() => playPluck(f, 0.34, 0.11, 1.5), i * 115);
+      });
+    }
+
+    function vibrate(pattern) {
+      if (!persisted.settings.vibe) return;
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        try { navigator.vibrate(pattern); } catch {}
+      }
+    }
+
+    function triggerBoardTapticPop() {
+      el.boardShell.classList.remove('taptic-pop');
+      void el.boardShell.offsetWidth;
+      el.boardShell.classList.add('taptic-pop');
+      setTimeout(() => el.boardShell.classList.remove('taptic-pop'), 150);
+    }
+
+    function getActiveColors() {
+      if (persisted.settings.surge && surgeTurnsLeft > 0) return SURGE_PALETTE;
+      const pal = PALETTES[persisted.settings.palette] || PALETTES.neon;
+      return pal.colors;
+    }
+
+    function randomColor() {
+      const colors = getActiveColors();
+      return colors[Math.floor(Math.random() * colors.length)];
+    }
+
+    function applyThemeSettings() {
+      const bg = persisted.settings.bg;
+      const activeMat = getCurrentMaterial();
+      const diffCfg = DIFFICULTY_CONFIG[persisted.settings.difficulty] || DIFFICULTY_CONFIG.medium;
+
+      document.body.classList.toggle('light-theme', bg === 'light');
+      document.body.dataset.bg = bg;
+      document.body.dataset.material = activeMat;
+      document.getElementById('btn-theme').textContent = bg === 'light' ? '☀️' : '🌙';
+
+      const matLabel = MATERIAL_NAMES[activeMat] || 'Глянец';
+      const rewardSuffix = (persisted.settings.matReward && rewardMaterial && rewardTurnsLeft > 0)
+        ? ` • НАГРАДА (${rewardTurnsLeft})`
+        : '';
+      el.modeSub.textContent = `8×8 • ${diffCfg.label.toUpperCase()} • ${matLabel.toUpperCase()}${rewardSuffix}`;
+
+      document.querySelectorAll('#diff-group .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.diff === persisted.settings.difficulty));
+      document.querySelectorAll('#bg-group .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.bg === bg));
+      document.querySelectorAll('#mat-group .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mat === persisted.settings.material));
+
+      document.getElementById('opt-mat-reward').checked = persisted.settings.matReward;
+      document.getElementById('opt-surge').checked = persisted.settings.surge;
+      document.getElementById('opt-hype').checked = persisted.settings.hype;
+      document.getElementById('opt-sound').checked = persisted.settings.sound;
+      document.getElementById('opt-vibe').checked = persisted.settings.vibe;
+
+      renderPalettes();
+    }
+
+    function grantComboMaterialReward(currentCombo, linesCleared) {
+      if (!persisted.settings.matReward) return null;
+      const candidates = MATERIAL_KEYS.filter(k => k !== rewardMaterial);
+      const pickIdx = (currentCombo + linesCleared + Math.floor(Math.random() * candidates.length)) % candidates.length;
+      const chosen = candidates[pickIdx];
+      rewardMaterial = chosen;
+      rewardTurnsLeft = 3 + Math.min(3, currentCombo);
+      applyThemeSettings();
+      renderDock();
+      return MATERIAL_NAMES[chosen];
+    }
+
+    function renderPalettes() {
+      const wrap = document.getElementById('palette-list');
+      wrap.innerHTML = '';
+      Object.entries(PALETTES).forEach(([key, pal]) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'palette-chip' + (persisted.settings.palette === key ? ' active' : '');
+        const dotsHtml = pal.colors.slice(0, 4).map(c => `<span style="background:${c}"></span>`).join('');
+        chip.innerHTML = `<span>${pal.name}</span><span class="dots">${dotsHtml}</span>`;
+        chip.addEventListener('click', () => {
+          persisted.settings.palette = key;
+          saveData();
+          renderPalettes();
+          recolorExistingBlocks();
+          renderDock();
+        });
+        wrap.appendChild(chip);
+      });
+    }
+
+    function recolorExistingBlocks() {
+      const colors = getActiveColors();
+      for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          if (board[r][c]) board[r][c] = colors[(r + c) % colors.length];
+        }
+      }
+      dockPieces.forEach(p => {
+        if (p) p.color = colors[Math.floor(Math.random() * colors.length)];
+      });
+      renderBoard();
+    }
+
+    function triggerComboSurge(intensity = 1) {
+      if (!persisted.settings.surge) return;
+      surgeTurnsLeft = Math.max(surgeTurnsLeft, intensity >= 2 ? 4 : 3);
+      recolorExistingBlocks();
+      el.flash.style.setProperty('--flash-color', intensity >= 2 ? '#fde047' : '#38bdf8');
+      el.flash.classList.add('active');
+      requestAnimationFrame(() => setTimeout(() => el.flash.classList.remove('active'), 110));
+      clearTimeout(surgeTimeout);
+      surgeTimeout = setTimeout(() => { surgeTurnsLeft = 0; }, 2800);
+    }
+
+    function showHype(text) {
+      if (!persisted.settings.hype) return;
+      el.hype.textContent = text;
+      el.hype.classList.remove('show');
+      void el.hype.offsetWidth;
+      el.hype.classList.add('show');
+      clearTimeout(hypeTimeout);
+      hypeTimeout = setTimeout(() => el.hype.classList.remove('show'), 1240);
+    }
+
+    function createEmptyBoard(size) {
+      return Array.from({ length: size }, () => Array(size).fill(null));
+    }
+
+    function initBoardDOM() {
+      el.board.innerHTML = '';
+      for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          cell.dataset.r = r;
+          cell.dataset.c = c;
+          el.board.appendChild(cell);
+        }
+      }
+    }
+
+    function getCellEl(r, c) {
+      return el.board.children[r * gridSize + c];
+    }
+
+    function renderBoard() {
+      for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          const cell = getCellEl(r, c);
+          if (!cell) continue;
+          cell.classList.remove('preview-valid', 'line-preview', 'clearing');
+          const color = board[r][c];
+          if (color) {
+            cell.classList.add('filled');
+            let piece = cell.firstElementChild;
+            if (!piece || !piece.classList.contains('block-piece')) {
+              cell.innerHTML = '';
+              piece = document.createElement('div');
+              piece.className = 'block-piece';
+              cell.appendChild(piece);
+            }
+            piece.style.setProperty('--c', color);
+          } else {
+            cell.classList.remove('filled');
+            cell.innerHTML = '';
+          }
+        }
+      }
+    }
+
+    function createPiece() {
+      const diffCfg = DIFFICULTY_CONFIG[persisted.settings.difficulty] || DIFFICULTY_CONFIG.medium;
+      const poolLimit = Math.min(SHAPES.length, diffCfg.maxPoolIndex);
+      const minIdx = persisted.settings.difficulty === 'max' ? 4 : 0;
+      const idx = minIdx + Math.floor(Math.random() * (poolLimit - minIdx));
+      return { shape: SHAPES[idx], color: randomColor() };
+    }
+
+    function refillDockIfNeeded() {
+      if (dockPieces.every(p => p === null)) {
+        dockPieces = [createPiece(), createPiece(), createPiece()];
+      }
+    }
+
+    function renderDock() {
+      el.dock.innerHTML = '';
+      const miniSize = 15;
+
+      dockPieces.forEach((piece, idx) => {
+        const slot = document.createElement('div');
+        slot.className = 'piece-slot';
+        slot.dataset.idx = idx;
+
+        if (!piece) {
+          el.dock.appendChild(slot);
+          return;
+        }
+
+        if (!canPlaceAnywhere(piece.shape) && !gameOver) {
+          slot.classList.add('disabled');
+        }
+
+        const rows = piece.shape.length;
+        const cols = piece.shape[0].length;
+        const mini = document.createElement('div');
+        mini.className = 'mini-grid';
+        mini.style.gridTemplateColumns = `repeat(${cols}, ${miniSize}px)`;
+        mini.style.gridTemplateRows = `repeat(${rows}, ${miniSize}px)`;
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const mc = document.createElement('div');
+            mc.className = 'mini-cell';
+            mc.style.width = `${miniSize}px`;
+            mc.style.height = `${miniSize}px`;
+            if (piece.shape[r][c]) {
+              const bp = document.createElement('div');
+              bp.className = 'block-piece';
+              bp.style.setProperty('--c', piece.color);
+              mc.appendChild(bp);
+            }
+            mini.appendChild(mc);
+          }
+        }
+
+        slot.appendChild(mini);
+        slot.addEventListener('pointerdown', (e) => startDrag(e, idx));
+        el.dock.appendChild(slot);
+      });
+    }
+
+    function canPlaceAt(shape, startR, startC) {
+      const rows = shape.length;
+      const cols = shape[0].length;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (!shape[r][c]) continue;
+          const tr = startR + r;
+          const tc = startC + c;
+          if (tr < 0 || tc < 0 || tr >= gridSize || tc >= gridSize) return false;
+          if (board[tr][tc] !== null) return false;
+        }
+      }
+      return true;
+    }
+
+    function canPlaceAnywhere(shape) {
+      for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          if (canPlaceAt(shape, r, c)) return true;
+        }
+      }
+      return false;
+    }
+
+    function hasAnyValidMove() {
+      return dockPieces.some(piece => piece && canPlaceAnywhere(piece.shape));
+    }
+
+    function clearPreview() {
+      for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          const cell = getCellEl(r, c);
+          if (cell) cell.classList.remove('preview-valid', 'line-preview');
+        }
+      }
+    }
+
+    function updatePreview(shape, startR, startC) {
+      clearPreview();
+      if (startR === null || startC === null || !canPlaceAt(shape, startR, startC)) return null;
+
+      const temp = board.map(row => [...row]);
+      const rows = shape.length;
+      const cols = shape[0].length;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (shape[r][c]) {
+            const tr = startR + r;
+            const tc = startC + c;
+            temp[tr][tc] = 'PREVIEW';
+            getCellEl(tr, tc).classList.add('preview-valid');
+          }
+        }
+      }
+
+      const fullRows = [];
+      const fullCols = [];
+      for (let r = 0; r < gridSize; r++) {
+        if (temp[r].every(v => v !== null)) fullRows.push(r);
+      }
+      for (let c = 0; c < gridSize; c++) {
+        let all = true;
+        for (let r = 0; r < gridSize; r++) {
+          if (temp[r][c] === null) { all = false; break; }
+        }
+        if (all) fullCols.push(c);
+      }
+
+      fullRows.forEach(r => {
+        for (let c = 0; c < gridSize; c++) getCellEl(r, c).classList.add('line-preview');
+      });
+      fullCols.forEach(c => {
+        for (let r = 0; r < gridSize; r++) getCellEl(r, c).classList.add('line-preview');
+      });
+
+      return { startR, startC };
+    }
+
+    function computeAnchorFromPointer(clientX, clientY, shape) {
+      const rect = el.board.getBoundingClientRect();
+      const cellSpan = rect.width / gridSize;
+      const liftY = eIsTouch() ? 66 : 28;
+      const centerX = clientX;
+      const centerY = clientY - liftY;
+      const pieceWidth = shape[0].length * cellSpan;
+      const pieceHeight = shape.length * cellSpan;
+      const startC = Math.round((centerX - pieceWidth / 2 - rect.left) / cellSpan);
+      const startR = Math.round((centerY - pieceHeight / 2 - rect.top) / cellSpan);
+      return { ghostX: centerX, ghostY: centerY, cellSpan, startR, startC };
+    }
+
+    function eIsTouch() {
+      return dragState && dragState.pointerType !== 'mouse';
+    }
+
+    function buildGhost(piece, cellSpan) {
+      const rows = piece.shape.length;
+      const cols = piece.shape[0].length;
+      const size = Math.max(22, Math.floor(cellSpan - 3));
+      el.ghost.innerHTML = '';
+      const g = document.createElement('div');
+      g.className = 'ghost-grid';
+      g.style.gridTemplateColumns = `repeat(${cols}, ${size}px)`;
+      g.style.gridTemplateRows = `repeat(${rows}, ${size}px)`;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const gc = document.createElement('div');
+          gc.className = 'ghost-cell';
+          gc.style.width = `${size}px`;
+          gc.style.height = `${size}px`;
+          if (piece.shape[r][c]) {
+            const bp = document.createElement('div');
+            bp.className = 'block-piece';
+            bp.style.setProperty('--c', piece.color);
+            gc.appendChild(bp);
+          }
+          g.appendChild(gc);
+        }
+      }
+      el.ghost.appendChild(g);
+      el.ghost.style.display = 'block';
+    }
+
+    function startDrag(e, idx) {
+      if (gameOver || !dockPieces[idx]) return;
+      const piece = dockPieces[idx];
+      if (!canPlaceAnywhere(piece.shape)) return;
+
+      e.preventDefault();
+      ensureAudio();
+      sfxPickup();
+      vibrate(10);
+
+      const cellSpan = el.board.getBoundingClientRect().width / gridSize;
+      dragState = { idx, piece, pointerType: e.pointerType || 'touch', targetPos: null };
+
+      const slot = el.dock.querySelector(`.piece-slot[data-idx="${idx}"]`);
+      if (slot) slot.classList.add('dragging');
+
+      buildGhost(piece, cellSpan);
+      moveDrag(e.clientX, e.clientY);
+
+      window.addEventListener('pointermove', onPointerMove, { passive: false });
+      window.addEventListener('pointerup', onPointerUp);
+      window.addEventListener('pointercancel', onPointerUp);
+    }
+
+    function moveDrag(clientX, clientY) {
+      if (!dragState) return;
+      const { ghostX, ghostY, startR, startC } = computeAnchorFromPointer(clientX, clientY, dragState.piece.shape);
+      el.ghost.style.left = `${ghostX}px`;
+      el.ghost.style.top = `${ghostY}px`;
+      dragState.targetPos = updatePreview(dragState.piece.shape, startR, startC);
+    }
+
+    function onPointerMove(e) {
+      if (!dragState) return;
+      e.preventDefault();
+      moveDrag(e.clientX, e.clientY);
+    }
+
+    function onPointerUp() {
+      if (!dragState) return;
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+
+      clearPreview();
+      el.ghost.style.display = 'none';
+
+      const { idx, piece, targetPos } = dragState;
+      const slot = el.dock.querySelector(`.piece-slot[data-idx="${idx}"]`);
+      if (slot) slot.classList.remove('dragging');
+      dragState = null;
+
+      if (targetPos && canPlaceAt(piece.shape, targetPos.startR, targetPos.startC)) {
+        commitPlacement(idx, piece, targetPos.startR, targetPos.startC);
+      } else {
+        renderDock();
+      }
+    }
+
+    function spawnShockwave(x, y, color) {
+      const wave = document.createElement('div');
+      wave.className = 'shockwave';
+      wave.style.left = `${x}px`;
+      wave.style.top = `${y}px`;
+      wave.style.width = '56px';
+      wave.style.height = '56px';
+      wave.style.borderColor = color;
+      el.fxLayer.appendChild(wave);
+      setTimeout(() => wave.remove(), 580);
+    }
+
+    function spawnParticles(r, c, color, count = 8) {
+      const cell = getCellEl(r, c);
+      if (!cell) return;
+      const fxRect = el.fxLayer.getBoundingClientRect();
+      const cellRect = cell.getBoundingClientRect();
+      const cx = cellRect.left - fxRect.left + cellRect.width / 2;
+      const cy = cellRect.top - fxRect.top + cellRect.height / 2;
+
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.65;
+        const dist = 28 + Math.random() * 58;
+        const size = 6 + Math.random() * 7.5;
+        const dur = `${(0.55 + Math.random() * 0.25).toFixed(2)}s`;
+
+        p.style.left = `${cx}px`;
+        p.style.top = `${cy}px`;
+        p.style.width = `${size}px`;
+        p.style.height = `${size}px`;
+        p.style.background = color;
+        p.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+        p.style.setProperty('--dy', `${Math.sin(angle) * dist - 18}px`);
+        p.style.setProperty('--rot', `${(Math.random() - 0.5) * 320}deg`);
+        p.style.setProperty('--dur', dur);
+
+        el.fxLayer.appendChild(p);
+        setTimeout(() => p.remove(), 850);
+      }
+    }
+
+    function spawnFloatingText(text, r, c) {
+      const cell = getCellEl(r, c);
+      if (!cell) return;
+      const fxRect = el.fxLayer.getBoundingClientRect();
+      const cellRect = cell.getBoundingClientRect();
+      const cx = Math.min(fxRect.width - 48, Math.max(48, cellRect.left - fxRect.left + cellRect.width / 2));
+      const cy = Math.min(fxRect.height - 20, Math.max(28, cellRect.top - fxRect.top + cellRect.height / 2));
+
+      const ft = document.createElement('div');
+      ft.className = 'floating-score';
+      ft.style.left = `${cx}px`;
+      ft.style.top = `${cy}px`;
+      ft.textContent = text;
+      el.fxLayer.appendChild(ft);
+      setTimeout(() => ft.remove(), 980);
+    }
+
+    function commitPlacement(idx, piece, startR, startC) {
+      let placedCells = 0;
+      for (let r = 0; r < piece.shape.length; r++) {
+        for (let c = 0; c < piece.shape[0].length; c++) {
+          if (piece.shape[r][c]) {
+            board[startR + r][startC + c] = piece.color;
+            placedCells++;
+          }
+        }
+      }
+
+      dockPieces[idx] = null;
+      sfxPlace();
+      vibrate(18);
+      triggerBoardTapticPop();
+      renderBoard();
+
+      const fullRows = [];
+      const fullCols = [];
+      for (let r = 0; r < gridSize; r++) {
+        if (board[r].every(v => v !== null)) fullRows.push(r);
+      }
+      for (let c = 0; c < gridSize; c++) {
+        let all = true;
+        for (let r = 0; r < gridSize; r++) {
+          if (board[r][c] === null) { all = false; break; }
+        }
+        if (all) fullCols.push(c);
+      }
+
+      const toClear = new Set();
+      fullRows.forEach(r => { for (let c = 0; c < gridSize; c++) toClear.add(`${r},${c}`); });
+      fullCols.forEach(c => { for (let r = 0; r < gridSize; r++) toClear.add(`${r},${c}`); });
+
+      const linesCleared = fullRows.length + fullCols.length;
+      const diffCfg = DIFFICULTY_CONFIG[persisted.settings.difficulty] || DIFFICULTY_CONFIG.medium;
+      let earned = Math.round(placedCells * 10 * diffCfg.scoreMult);
+
+      if (linesCleared > 0) {
+        combo += 1;
+        maxSessionCombo = Math.max(maxSessionCombo, combo);
+        if (combo > persisted.stats.maxCombo) persisted.stats.maxCombo = combo;
+        sessionLines += linesCleared;
+        persisted.stats.linesCleared += linesCleared;
+
+        const comboBonus = combo >= 2 ? Math.pow(combo, 2) * 35 : 0;
+        const mult = 1 + (combo - 1) * 0.75 + (linesCleared - 1) * 0.65;
+        earned += Math.round((linesCleared * gridSize * 18 * mult + comboBonus) * diffCfg.scoreMult);
+
+        sfxClear(linesCleared, combo);
+        vibrate(combo >= 2 || linesCleared >= 2 ? [25, 35, 55] : [28, 20, 28]);
+
+        if (linesCleared >= 2 || combo >= 2) {
+          el.boardShell.classList.remove('shake');
+          void el.boardShell.offsetWidth;
+          el.boardShell.classList.add('shake');
+        }
+
+        let rewardName = null;
+        if (combo >= 2 || linesCleared >= 2) {
+          triggerComboSurge(Math.max(linesCleared, combo - 1));
+          rewardName = grantComboMaterialReward(combo, linesCleared);
+          const hypeIdx = Math.min(HYPE_WORDS.length - 1, (combo - 2) + Math.max(0, linesCleared - 1));
+          const baseWord = HYPE_WORDS[Math.max(0, hypeIdx)];
+          const label = rewardName
+            ? `${baseWord} ${rewardName.toUpperCase()}!`
+            : (combo >= 2 ? `${baseWord} ×${combo}` : HYPE_WORDS[Math.min(HYPE_WORDS.length - 1, linesCleared)]);
+          showHype(label);
+        }
+
+        const fxRect = el.fxLayer.getBoundingClientRect();
+        const centerCell = getCellEl(startR, startC);
+        if (centerCell) {
+          const cr = centerCell.getBoundingClientRect();
+          spawnShockwave(cr.left - fxRect.left + cr.width / 2, cr.top - fxRect.top + cr.height / 2, piece.color);
+        }
+
+        let step = 0;
+        toClear.forEach(key => {
+          const [r, c] = key.split(',').map(Number);
+          const color = board[r][c] || piece.color;
+          const cell = getCellEl(r, c);
+          const delay = Math.min(120, step * 12);
+          step++;
+          setTimeout(() => {
+            if (cell) cell.classList.add('clearing');
+            spawnParticles(r, c, color, linesCleared >= 2 ? 9 : 6);
+          }, delay);
+        });
+
+        spawnFloatingText(`+${earned}`, startR, startC);
+
+        setTimeout(() => {
+          toClear.forEach(key => {
+            const [r, c] = key.split(',').map(Number);
+            board[r][c] = null;
+          });
+          renderBoard();
+          afterTurn(earned);
+        }, 360);
+      } else {
+        combo = 0;
+        surgeTurnsLeft = 0;
+        if (rewardTurnsLeft > 0) {
+          rewardTurnsLeft -= 1;
+          if (rewardTurnsLeft <= 0) {
+            rewardMaterial = null;
+            applyThemeSettings();
+            renderDock();
+          } else {
+            applyThemeSettings();
+          }
+        }
+        spawnFloatingText(`+${earned}`, startR, startC);
+        afterTurn(earned);
+      }
+    }
+
+    function afterTurn(earned) {
+      addScore(earned);
+      refillDockIfNeeded();
+      saveData();
+      renderDock();
+      updateHUD();
+      if (!hasAnyValidMove()) handleGameOver('Ходов больше нет');
+    }
+
+    function addScore(pts) {
+      const prevBest = persisted.bestScore;
+      score += pts;
+
+      if (score > prevBest) {
+        persisted.bestScore = score;
+        el.recordBigVal.classList.remove('pulse');
+        void el.recordBigVal.offsetWidth;
+        el.recordBigVal.classList.add('pulse');
+        setTimeout(() => el.recordBigVal.classList.remove('pulse'), 320);
+
+        if (!recordBeatenThisRun && runStartBestScore > 0) {
+          recordBeatenThisRun = true;
+          sfxRecordBeat();
+          vibrate([30, 30, 60]);
+          el.recordBanner.classList.add('record-beat');
+          showHype('ПОБИЛ РЕКОРД!');
+        }
+      }
+
+      el.scoreVal.classList.remove('bump');
+      void el.scoreVal.offsetWidth;
+      el.scoreVal.classList.add('bump');
+      setTimeout(() => el.scoreVal.classList.remove('bump'), 220);
+    }
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+    }
+
+    function updateHUD() {
+      el.scoreVal.textContent = score;
+      el.recordBigVal.textContent = persisted.bestScore;
+      el.linesSession.textContent = `Линий: ${sessionLines}`;
+
+      if (persisted.bestScore > score) {
+        const left = persisted.bestScore - score;
+        el.recordStatus.textContent = `До рекорда: ${left} очков`;
+      } else if (score > 0 && runStartBestScore > 0) {
+        const above = score - runStartBestScore;
+        el.recordStatus.textContent = `Рекорд побит (+${above} сверху)`;
+      } else if (score > 0) {
+        el.recordStatus.textContent = `Новый стартовый рекорд: ${score}`;
+      } else {
+        el.recordStatus.textContent = 'Набирай очки, чтобы задать рекорд';
+      }
+
+      if (combo >= 2) {
+        el.comboPill.textContent = `КОМБО ×${combo}`;
+        el.comboPill.classList.add('show');
+      } else {
+        el.comboPill.classList.remove('show');
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      timerInterval = setInterval(() => {
+        if (gameOver) return;
+        elapsedSec += 1;
+      }, 1000);
+    }
+
+    function stopTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
+    function handleGameOver(reason = 'Раунд окончен') {
+      if (gameOver) return;
+      gameOver = true;
+      stopTimer();
+      sfxGameOver();
+      vibrate([80, 50, 120]);
+
+      persisted.stats.gamesPlayed += 1;
+      persisted.stats.totalSeconds += elapsedSec;
+      if (elapsedSec > persisted.stats.bestSeconds) persisted.stats.bestSeconds = elapsedSec;
+      persisted.stats.lastRun = {
+        score,
+        lines: sessionLines,
+        maxCombo: maxSessionCombo,
+        seconds: elapsedSec,
+        difficulty: persisted.settings.difficulty,
+        date: new Date().toLocaleDateString('ru-RU')
+      };
+      saveData();
+
+      document.getElementById('gameover-title').textContent = reason;
+      document.getElementById('final-score').textContent = score;
+      document.getElementById('final-sub').textContent =
+        `Рекорд: ${persisted.bestScore} • Линий: ${sessionLines} • Макс. комбо: ×${Math.max(1, maxSessionCombo)}`;
+      document.getElementById('btn-second-chance').style.display = secondChanceUsed ? 'none' : 'inline-flex';
+      document.getElementById('modal-gameover').classList.add('open');
+    }
+
+    function useSecondChance() {
+      if (secondChanceUsed) return;
+      secondChanceUsed = true;
+      gameOver = false;
+      document.getElementById('modal-gameover').classList.remove('open');
+
+      for (let r = 2; r < 6; r++) {
+        for (let c = 2; c < 6; c++) {
+          if (board[r][c]) spawnParticles(r, c, board[r][c], 7);
+          board[r][c] = null;
+        }
+      }
+      dockPieces = [createPiece(), createPiece(), createPiece()];
+      renderBoard();
+      renderDock();
+      updateHUD();
+      startTimer();
+    }
+
+    function startNewGame() {
+      document.getElementById('modal-gameover').classList.remove('open');
+      board = createEmptyBoard(gridSize);
+      dockPieces = [createPiece(), createPiece(), createPiece()];
+      score = 0;
+      runStartBestScore = persisted.bestScore;
+      sessionLines = 0;
+      combo = 0;
+      maxSessionCombo = 0;
+      recordBeatenThisRun = false;
+      surgeTurnsLeft = 0;
+      rewardMaterial = null;
+      rewardTurnsLeft = 0;
+      secondChanceUsed = false;
+      gameOver = false;
+      elapsedSec = 0;
+
+      el.recordBanner.classList.remove('record-beat');
+
+      initBoardDOM();
+      renderBoard();
+      renderDock();
+      applyThemeSettings();
+      updateHUD();
+      startTimer();
+    }
+
+    function openTutorial(step = 0) {
+      tutStep = step;
+      document.querySelectorAll('.tutorial-step').forEach((s, i) => {
+        s.classList.toggle('active', i === tutStep);
+      });
+      document.getElementById('tut-heading').textContent = `Туториал (${tutStep + 1}/3)`;
+      document.getElementById('btn-tut-next').textContent = tutStep < 2 ? 'Дальше →' : 'Сначала';
+      document.getElementById('modal-tutorial').classList.add('open');
+    }
+
+    function openStatsModal() {
+      const s = persisted.stats;
+      document.getElementById('stats-grid').innerHTML = `
+        <div class="stat-box"><div class="stat-num">${persisted.bestScore}</div><div class="stat-caption">Лучший счёт</div></div>
+        <div class="stat-box"><div class="stat-num">${s.gamesPlayed}</div><div class="stat-caption">Сыграно партий</div></div>
+        <div class="stat-box"><div class="stat-num">${s.linesCleared}</div><div class="stat-caption">Всего линий</div></div>
+        <div class="stat-box"><div class="stat-num">×${Math.max(1, s.maxCombo)}</div><div class="stat-caption">Макс. комбо</div></div>
+        <div class="stat-box"><div class="stat-num">${formatTime(s.totalSeconds)}</div><div class="stat-caption">Время в игре</div></div>
+        <div class="stat-box"><div class="stat-num">${formatTime(s.bestSeconds)}</div><div class="stat-caption">Дольший раунд</div></div>
+      `;
+
+      const last = s.lastRun;
+      document.getElementById('last-run-info').innerHTML = last
+        ? `<b>Последний раунд (${last.date}):</b> ${last.score} очков, ${last.lines} линий, макс. комбо ×${Math.max(1, last.maxCombo)}, время ${formatTime(last.seconds)}.`
+        : 'Пока нет завершённых раундов.';
+
+      document.getElementById('modal-stats').classList.add('open');
+    }
+
+    document.getElementById('btn-tutorial').addEventListener('click', () => openTutorial(0));
+    document.getElementById('btn-open-tutorial').addEventListener('click', () => {
+      persisted.settings.introSeen = true;
+      saveData();
+      document.getElementById('modal-intro').classList.remove('open');
+      openTutorial(0);
+    });
+    document.getElementById('btn-skip-tutorial').addEventListener('click', () => {
+      persisted.settings.introSeen = true;
+      saveData();
+      document.getElementById('modal-intro').classList.remove('open');
+    });
+    document.getElementById('btn-tut-next').addEventListener('click', () => {
+      openTutorial((tutStep + 1) % 3);
+    });
+
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      persisted.settings.bg = persisted.settings.bg === 'light' ? 'default' : 'light';
+      saveData();
+      applyThemeSettings();
+    });
+
+    document.getElementById('btn-stats').addEventListener('click', openStatsModal);
+    document.getElementById('btn-settings').addEventListener('click', () => {
+      applyThemeSettings();
+      document.getElementById('modal-settings').classList.add('open');
+    });
+    document.getElementById('btn-restart').addEventListener('click', startNewGame);
+    document.getElementById('btn-play-again').addEventListener('click', startNewGame);
+    document.getElementById('btn-second-chance').addEventListener('click', useSecondChance);
+
+    document.getElementById('btn-reset-stats').addEventListener('click', () => {
+      persisted.stats = structuredClone(defaultData.stats);
+      persisted.bestScore = 0;
+      runStartBestScore = 0;
+      recordBeatenThisRun = false;
+      saveData();
+      updateHUD();
+      openStatsModal();
+    });
+
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => document.getElementById(btn.dataset.close).classList.remove('open'));
+    });
+
+    document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop && backdrop.id !== 'modal-gameover') backdrop.classList.remove('open');
+      });
+    });
+
+    document.querySelectorAll('#diff-group .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        persisted.settings.difficulty = btn.dataset.diff;
+        saveData();
+        applyThemeSettings();
+        renderDock();
+      });
+    });
+
+    document.querySelectorAll('#bg-group .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        persisted.settings.bg = btn.dataset.bg;
+        saveData();
+        applyThemeSettings();
+      });
+    });
+
+    document.querySelectorAll('#mat-group .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        persisted.settings.material = btn.dataset.mat;
+        rewardMaterial = null;
+        rewardTurnsLeft = 0;
+        saveData();
+        applyThemeSettings();
+        renderDock();
+      });
+    });
+
+    document.getElementById('opt-mat-reward').addEventListener('change', (e) => {
+      persisted.settings.matReward = e.target.checked;
+      if (!e.target.checked) {
+        rewardMaterial = null;
+        rewardTurnsLeft = 0;
+      }
+      saveData();
+      applyThemeSettings();
+      renderDock();
+    });
+
+    document.getElementById('opt-surge').addEventListener('change', (e) => {
+      persisted.settings.surge = e.target.checked;
+      if (!e.target.checked) surgeTurnsLeft = 0;
+      saveData();
+    });
+
+    document.getElementById('opt-hype').addEventListener('change', (e) => {
+      persisted.settings.hype = e.target.checked;
+      saveData();
+    });
+
+    document.getElementById('opt-sound').addEventListener('change', (e) => {
+      persisted.settings.sound = e.target.checked;
+      saveData();
+    });
+
+    document.getElementById('opt-vibe').addEventListener('change', (e) => {
+      persisted.settings.vibe = e.target.checked;
+      saveData();
+    });
+
+    startNewGame();
+    if (!persisted.settings.introSeen) {
+      document.getElementById('modal-intro').classList.add('open');
+    }
+  </script>
+</body>
+</html>
